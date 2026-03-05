@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tosh · Qaychi · Qog'oz</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:16px}
+
+/* ── THEME VARS ── */
+:root{
+  --bg:       #F4F4F8;
+  --surface:  #FFFFFF;
+  --surface2: #F0F0F5;
+  --txt:      #1C1C1E;
+  --txt2:     #8E8E93;
+  --txt3:     #C7C7CC;
+  --blue:     #0381FE;
+  --red:      #FF3B5C;
+  --orange:   #FF9F0A;
+  --green:    #34C759;
+  --blue-bg:  #E8F3FF;
+  --red-bg:   #FFE8EE;
+  --win-bg:   linear-gradient(135deg,#E8F3FF,#D6EDFF);
+  --lose-bg:  linear-gradient(135deg,#FFE8EE,#FFD6E0);
+  --draw-bg:  linear-gradient(135deg,#F4F4F8,#EBEBF0);
+  --shadow:   0 2px 12px rgba(0,0,0,.06),0 1px 3px rgba(0,0,0,.04);
+  --shadow-h: 0 8px 24px rgba(0,0,0,.10);
+  --status-bg:#F4F4F8;
+  --bar-op:   .2;
+  --tr: .3s ease;
+}
+body.night{
+  --bg:       #000000;
+  --surface:  #1C1C1E;
+  --surface2: #2C2C2E;
+  --txt:      #FFFFFF;
+  --txt2:     #8E8E93;
+  --txt3:     #48484A;
+  --blue:     #0A84FF;
+  --red:      #FF453A;
+  --orange:   #FF9F0A;
+  --green:    #32D74B;
+  --blue-bg:  #0A1929;
+  --red-bg:   #1C0A0A;
+  --win-bg:   linear-gradient(135deg,#0A1929,#0A2040);
+  --lose-bg:  linear-gradient(135deg,#1C0A0A,#2A0A0A);
+  --draw-bg:  linear-gradient(135deg,#1C1C1E,#2C2C2E);
+  --shadow:   0 2px 12px rgba(0,0,0,.4),0 1px 3px rgba(0,0,0,.3);
+  --shadow-h: 0 8px 24px rgba(0,0,0,.5);
+  --status-bg:#000000;
+  --bar-op:   .5;
+}
+
+body{
+  font-family:'DM Sans',sans-serif;
+  background:var(--bg);
+  color:var(--txt);
+  min-height:100vh;
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+  transition:background var(--tr),color var(--tr);
+}
+
+/* ── STATUS BAR ── */
+.status-bar{
+  height:44px;
+  background:var(--status-bg);
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 24px;
+  position:sticky;top:0;z-index:100;
+  transition:background var(--tr);
+}
+.status-time{font-size:.85rem;font-weight:700;color:var(--txt);letter-spacing:-.3px}
+.status-icons{display:flex;align-items:center;gap:5px;color:var(--txt);font-size:.75rem}
+
+/* ── SCROLL ── */
+.scroll{
+  padding:0 16px 40px;
+  max-width:420px;margin:0 auto;
+  display:flex;flex-direction:column;gap:12px;
+}
+
+/* ── PAGE TITLE + THEME TOGGLE ROW ── */
+.title-row{
+  display:flex;justify-content:space-between;align-items:flex-start;
+  padding:8px 4px 4px;
+}
+.page-title h1{
+  font-size:2.3rem;font-weight:800;
+  color:var(--txt);letter-spacing:-.8px;line-height:1.1;
+  transition:color var(--tr);
+}
+.page-title p{
+  font-size:.85rem;color:var(--txt2);font-weight:400;margin-top:2px;
+}
+
+/* ── THEME TOGGLE (One UI pill) ── */
+.theme-toggle{
+  display:flex;align-items:center;gap:8px;
+  background:var(--surface2);
+  border:none;cursor:pointer;
+  border-radius:50px;padding:8px 14px;
+  transition:background var(--tr),transform .15s;
+  flex-shrink:0;margin-top:4px;
+}
+.theme-toggle:hover{transform:scale(1.05)}
+.theme-toggle:active{transform:scale(.95)}
+.toggle-icon{font-size:1.1rem;line-height:1}
+.toggle-label{
+  font-family:'DM Sans',sans-serif;font-size:.7rem;
+  font-weight:700;color:var(--txt2);letter-spacing:.5px;text-transform:uppercase;
+}
+/* pill track */
+.toggle-track{
+  width:36px;height:20px;border-radius:50px;
+  background:var(--txt3);position:relative;
+  transition:background var(--tr);
+}
+body.night .toggle-track{background:var(--blue)}
+.toggle-thumb{
+  width:16px;height:16px;border-radius:50%;background:#fff;
+  position:absolute;top:2px;left:2px;
+  transition:transform var(--tr);
+  box-shadow:0 1px 4px rgba(0,0,0,.2);
+}
+body.night .toggle-thumb{transform:translateX(16px)}
+
+/* ── CARD ── */
+.card{
+  background:var(--surface);
+  border-radius:28px;
+  padding:20px;
+  box-shadow:var(--shadow);
+  transition:background var(--tr),box-shadow var(--tr);
+}
+
+/* ── SCORE ── */
+.score-card{
+  display:grid;grid-template-columns:1fr auto 1fr;
+  align-items:center;gap:8px;
+}
+.score-side{display:flex;flex-direction:column;align-items:center;gap:4px}
+.score-avatar{
+  width:48px;height:48px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-size:1.4rem;
+  transition:background var(--tr);
+}
+.you-av{background:var(--blue-bg)}
+.bot-av{background:var(--red-bg)}
+.score-who{font-size:.65rem;font-weight:800;color:var(--txt2);letter-spacing:.5px;text-transform:uppercase}
+.score-num{
+  font-size:3.2rem;font-weight:800;letter-spacing:-2px;line-height:1;
+  color:var(--txt);transition:color var(--tr),transform .15s;
+}
+.you-num{color:var(--blue)!important}
+.bot-num{color:var(--red)!important}
+.score-num.bump{animation:oneBump .35s cubic-bezier(.34,1.56,.64,1)}
+@keyframes oneBump{0%,100%{transform:scale(1)}50%{transform:scale(1.5)}}
+.vs-chip{
+  background:var(--surface2);border-radius:50px;
+  padding:8px 14px;font-size:.75rem;font-weight:700;
+  color:var(--txt2);letter-spacing:1px;
+  transition:background var(--tr);
+}
+
+/* ── ARENA ── */
+.arena-card{
+  min-height:200px;
+  display:grid;grid-template-columns:1fr 80px 1fr;
+  align-items:center;gap:8px;
+  background:var(--surface);
+  border-radius:28px;padding:24px 16px;
+  box-shadow:var(--shadow);
+  position:relative;overflow:hidden;
+  transition:background var(--tr),box-shadow var(--tr);
+}
+.arena-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:3px;
+  background:linear-gradient(90deg,var(--blue),#5AC8FA,var(--red));
+  border-radius:28px 28px 0 0;
+}
+.fighter{display:flex;flex-direction:column;align-items:center;gap:8px}
+.fighter-tag{font-size:.6rem;font-weight:700;letter-spacing:1.5px;color:var(--txt3);text-transform:uppercase}
+.fighter-bubble{
+  width:88px;height:88px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:2.6rem;
+  transition:background var(--tr),transform .2s;
+  position:relative;
+}
+.you-bubble{background:var(--blue-bg)}
+.bot-bubble{background:var(--red-bg)}
+.fighter-label{
+  font-size:.65rem;font-weight:600;color:var(--txt3);
+  min-height:1em;text-align:center;letter-spacing:.3px;
+  transition:color var(--tr);
+}
+.arena-center{display:flex;flex-direction:column;align-items:center;gap:2px}
+.count-num{
+  font-size:2.8rem;font-weight:800;letter-spacing:-2px;
+  color:var(--blue);line-height:1;min-width:44px;text-align:center;
+  transition:color var(--tr);
+}
+.count-hint{
+  font-size:.5rem;font-weight:600;color:var(--txt3);
+  letter-spacing:1.5px;text-transform:uppercase;text-align:center;
+}
+
+/* ── BOT SPINNER: cycles emojis ── */
+.bot-bubble.spinning{
+  animation:bubblePulse .3s ease infinite alternate;
+}
+@keyframes bubblePulse{
+  from{transform:scale(.95)}to{transform:scale(1.05)}
+}
+.bot-bubble.spinning .spin-emoji{
+  animation:emojiSpin .28s steps(1) infinite;
+}
+
+/* normal bubble animations */
+.fighter-bubble.shaking{animation:oneShake .15s infinite alternate}
+@keyframes oneShake{from{transform:rotate(-6deg) scale(1.04)}to{transform:rotate(6deg) scale(1.06)}}
+.fighter-bubble.pop{animation:onePop .5s cubic-bezier(.175,.885,.32,1.275) forwards}
+@keyframes onePop{
+  0%{transform:scale(0);opacity:0}
+  65%{transform:scale(1.2);opacity:1}
+  80%{transform:scale(.92)}
+  100%{transform:scale(1);opacity:1}
+}
+
+/* ── RESULT ── */
+.result-chip{
+  border-radius:20px;
+  padding:16px 20px;
+  text-align:center;
+  font-size:1.3rem;font-weight:700;letter-spacing:-.3px;
+  background:var(--surface);
+  color:var(--txt2);
+  box-shadow:var(--shadow);
+  min-height:60px;
+  display:flex;align-items:center;justify-content:center;
+  transition:background .3s,color .3s,box-shadow .3s;
+}
+.result-chip.win{background:var(--win-bg);color:var(--blue);box-shadow:0 4px 20px rgba(3,129,254,.2);animation:chipScale .4s cubic-bezier(.34,1.56,.64,1)}
+.result-chip.lose{background:var(--lose-bg);color:var(--red);box-shadow:0 4px 20px rgba(255,59,92,.2);animation:chipScale .4s cubic-bezier(.34,1.56,.64,1)}
+.result-chip.draw{background:var(--draw-bg);color:var(--txt2)}
+@keyframes chipScale{0%{transform:scale(.88)}60%{transform:scale(1.04)}100%{transform:scale(1)}}
+
+/* ── CHOICES ── */
+.choices-label{
+  font-size:.72rem;font-weight:700;color:var(--txt2);
+  letter-spacing:.5px;text-transform:uppercase;padding:0 4px;
+}
+.choices{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.cbtn{
+  background:var(--surface);border:none;border-radius:24px;
+  padding:20px 8px 16px;
+  display:flex;flex-direction:column;align-items:center;gap:8px;
+  cursor:pointer;
+  box-shadow:var(--shadow);
+  transition:transform .18s cubic-bezier(.34,1.56,.64,1),box-shadow .18s,background .2s;
+  -webkit-tap-highlight-color:transparent;
+  position:relative;overflow:hidden;
+}
+.cbtn .c-ico{font-size:2.4rem;line-height:1;transition:transform .2s}
+.cbtn .c-lbl{font-size:.65rem;font-weight:700;letter-spacing:.5px;color:var(--txt2);text-transform:uppercase}
+.cbtn:hover{transform:translateY(-4px) scale(1.03);box-shadow:var(--shadow-h)}
+.cbtn:hover .c-ico{transform:scale(1.2) rotate(-5deg)}
+.cbtn:active{transform:scale(.94)}
+.cbtn:disabled{opacity:.3;cursor:not-allowed;transform:none!important}
+.cbtn.rock   .c-lbl{color:var(--red)}
+.cbtn.paper  .c-lbl{color:var(--blue)}
+.cbtn.scissors .c-lbl{color:var(--orange)}
+.cbtn.rock:hover    {background:var(--red-bg);box-shadow:0 8px 24px rgba(255,59,92,.12)}
+.cbtn.paper:hover   {background:var(--blue-bg);box-shadow:0 8px 24px rgba(3,129,254,.12)}
+.cbtn.scissors:hover{background:#FFF8EC;box-shadow:0 8px 24px rgba(255,159,10,.12)}
+body.night .cbtn.scissors:hover{background:#1A1400}
+.cbtn::before{
+  content:'';position:absolute;top:0;left:50%;transform:translateX(-50%);
+  width:36px;height:3px;border-radius:0 0 4px 4px;opacity:0;transition:opacity .2s;
+}
+.cbtn.rock::before    {background:var(--red)}
+.cbtn.paper::before   {background:var(--blue)}
+.cbtn.scissors::before{background:var(--orange)}
+.cbtn:hover::before{opacity:1}
+.cbtn.chosen{animation:chosenSpring .4s cubic-bezier(.34,1.56,.64,1)}
+@keyframes chosenSpring{0%{transform:scale(1.15)}50%{transform:scale(.9)}100%{transform:scale(1)}}
+
+/* ── RESET ── */
+.reset-row{padding:0 4px}
+.reset-btn{
+  width:100%;background:var(--surface);border:none;border-radius:22px;
+  padding:16px;font-family:'DM Sans',sans-serif;font-size:.9rem;font-weight:700;
+  color:var(--red);letter-spacing:-.2px;cursor:pointer;
+  box-shadow:var(--shadow);
+  transition:transform .18s cubic-bezier(.34,1.56,.64,1),box-shadow .18s,background .15s;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+}
+.reset-btn:hover{background:var(--red-bg);transform:translateY(-2px);box-shadow:0 6px 20px rgba(255,59,92,.12)}
+.reset-btn:active{transform:scale(.97)}
+
+/* ── CONFETTI ── */
+.confetti-bit{
+  position:fixed;border-radius:3px;pointer-events:none;z-index:500;
+  animation:confettiFall var(--dur) ease forwards;
+}
+@keyframes confettiFall{
+  0%{opacity:1;transform:translateY(0) rotate(0deg)}
+  100%{opacity:0;transform:translateY(110vh) rotate(var(--rot))}
+}
+.win-ring{
+  position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
+  width:0;height:0;border-radius:50%;
+  background:radial-gradient(circle,rgba(3,129,254,.2),transparent 70%);
+  pointer-events:none;z-index:400;
+  animation:ringExpand .7s ease forwards;
+}
+@keyframes ringExpand{0%{width:0;height:0;opacity:1}100%{width:600px;height:600px;opacity:0}}
+
+/* ── HOME INDICATOR ── */
+.home-indicator{height:34px;display:flex;align-items:center;justify-content:center}
+.home-bar{width:134px;height:5px;background:var(--txt);border-radius:3px;opacity:var(--bar-op);transition:background var(--tr),opacity var(--tr)}
+</style>
+</head>
+<body>
+
+<!-- STATUS BAR -->
+<div class="status-bar">
+  <span class="status-time" id="clock">9:41</span>
+  <div class="status-icons">
+    <span>SALOM</span>
+    <span>WiFi</span>
+    <span>🔋</span>
+  </div>
+</div>
+
+<div class="scroll">
+
+  <!-- TITLE ROW -->
+  <div class="title-row">
+    <div class="page-title">
+      <h1>Tosh Qaychi<br>Qog'oz</h1>
+      <p>Bot bilan o'ynang</p>
+    </div>
+    <button class="theme-toggle" onclick="toggleTheme()" id="themeBtn">
+      <span class="toggle-icon" id="themeIcon">☀️</span>
+      <div class="toggle-track"><div class="toggle-thumb"></div></div>
+      <span class="toggle-label" id="themeLabel">Kunduz</span>
+    </button>
+  </div>
+
+  <!-- SCORE -->
+  <div class="card score-card">
+    <div class="score-side">
+      <div class="score-avatar you-av">🧑</div>
+      <div class="score-who">Sen</div>
+      <div class="score-num you-num" id="youScore">0</div>
+    </div>
+    <div class="vs-chip">VS</div>
+    <div class="score-side">
+      <div class="score-avatar bot-av">🤖</div>
+      <div class="score-who">Bot</div>
+      <div class="score-num bot-num" id="botScore">0</div>
+    </div>
+  </div>
+
+  <!-- ARENA -->
+  <div class="arena-card">
+    <div class="fighter">
+      <div class="fighter-tag">Siz</div>
+      <div class="fighter-bubble you-bubble" id="pEmoji">🧑</div>
+      <div class="fighter-label" id="pName"></div>
+    </div>
+    <div class="arena-center">
+      <div class="count-num" id="countNum">?</div>
+      <div class="count-hint" id="countHint">Tanlang</div>
+    </div>
+    <div class="fighter">
+      <div class="fighter-tag">Bot</div>
+      <div class="fighter-bubble bot-bubble" id="bEmoji">🤖</div>
+      <div class="fighter-label" id="bName"></div>
+    </div>
+  </div>
+
+  <!-- RESULT -->
+  <div class="result-chip" id="resultChip">Qaysi birini tanlaysiz? 👇</div>
+
+  <!-- CHOICES LABEL -->
+  <div class="choices-label">Tanlang iltimos oka </div>
+
+  <!-- CHOICES -->
+  <div class="choices">
+    <button class="cbtn rock"     id="btnRock"     onclick="pick('rock')">
+      <span class="c-ico">👊</span>
+      <span class="c-lbl">Tosh</span>
+    </button>
+    <button class="cbtn paper"    id="btnPaper"    onclick="pick('paper')">
+      <span class="c-ico">🖐</span>
+      <span class="c-lbl">Qog'oz</span>
+    </button>
+    <button class="cbtn scissors" id="btnScissors" onclick="pick('scissors')">
+      <span class="c-ico">✌️</span>
+      <span class="c-lbl">Qaychi</span>
+    </button>
+  </div>
+
+  <!-- RESET -->
+  <div class="reset-row">
+    <button class="reset-btn" onclick="resetGame()">
+      <span>↺</span><span>Qayta boshlash</span>
+    </button>
+  </div>
+
+</div>
+
+<div class="home-indicator"><div class="home-bar"></div></div>
+
+<script>
+/* clock */
+function updateClock(){
+  const now=new Date();
+  document.getElementById('clock').textContent=
+    now.getHours().toString().padStart(2,'0')+':'+
+    now.getMinutes().toString().padStart(2,'0');
+}
+updateClock();setInterval(updateClock,10000);
+
+/* theme */
+let isNight=false;
+function toggleTheme(){
+  isNight=!isNight;
+  document.body.classList.toggle('night',isNight);
+  document.getElementById('themeIcon').textContent  = isNight?'🌙':'☀️';
+  document.getElementById('themeLabel').textContent = isNight?'tun':'Kun';
+}
+
+/* game data */
+const ITEMS={
+  rock:    {emoji:'👊',name:'Tosh',    beats:'scissors'},
+  paper:   {emoji:'🖐',name:"Qog'oz",  beats:'rock'},
+  scissors:{emoji:'✌️', name:'Qaychi', beats:'paper'},
+};
+const KEYS=['rock','paper','scissors'];
+let youScore=0,botScore=0,busy=false;
+let botSpinInterval=null;
+
+function lockAll(v){document.querySelectorAll('.cbtn').forEach(b=>b.disabled=v);}
+function bumpScore(id){
+  const el=document.getElementById(id);
+  el.classList.remove('bump');void el.offsetWidth;el.classList.add('bump');
+}
+
+/* BOT SPINNER — cycles through 🪨📄✂️ rapidly */
+function startBotSpin(){
+  const bE=document.getElementById('bEmoji');
+  bE.className='fighter-bubble bot-bubble spinning';
+  let i=0;
+  const emojis=['👊','🖐','✌️'];
+  bE.textContent=emojis[0];
+  botSpinInterval=setInterval(()=>{
+    i=(i+1)%3;
+    bE.textContent=emojis[i];
+  },200);
+}
+function stopBotSpin(finalEmoji){
+  if(botSpinInterval){clearInterval(botSpinInterval);botSpinInterval=null;}
+  const bE=document.getElementById('bEmoji');
+  bE.className='fighter-bubble bot-bubble';
+  bE.textContent=finalEmoji;
+}
+
+/* confetti */
+function confetti(){
+  const cols=['#0381FE','#FF3B5C','#FF9F0A','#34C759','#5AC8FA','#AF52DE'];
+  for(let i=0;i<60;i++){
+    const el=document.createElement('div');el.className='confetti-bit';
+    const s=6+Math.random()*8;
+    el.style.cssText=`width:${s}px;height:${s*1.4}px;background:${cols[i%cols.length]};left:${10+Math.random()*80}vw;top:-10px;--dur:${1.2+Math.random()*.8}s;--rot:${-180+Math.random()*360}deg;animation-delay:${Math.random()*.4}s;border-radius:${Math.random()>.5?'50%':'3px'};`;
+    document.body.appendChild(el);setTimeout(()=>el.remove(),2400);
+  }
+}
+function winRing(){
+  const r=document.createElement('div');r.className='win-ring';
+  document.body.appendChild(r);setTimeout(()=>r.remove(),800);
+}
+
+/* MAIN PICK */
+function pick(choice){
+  if(busy)return;
+  busy=true;lockAll(true);
+
+  const btn=document.getElementById('btn'+choice[0].toUpperCase()+choice.slice(1));
+  btn.classList.add('chosen');
+
+  const pE=document.getElementById('pEmoji');
+  const pN=document.getElementById('pName'),bN=document.getElementById('bName');
+  const cn=document.getElementById('countNum'),ch=document.getElementById('countHint');
+  const rc=document.getElementById('resultChip');
+
+  // Reset
+  pN.textContent='';bN.textContent='';
+  pE.className='fighter-bubble you-bubble';
+  rc.className='result-chip';rc.textContent='';
+  cn.textContent='';ch.textContent='';
+
+  // 1. Show player choice immediately
+  pE.textContent=ITEMS[choice].emoji;
+
+  // 2. Start bot spinning right away
+  startBotSpin();
+  ch.textContent='Bot o\'ylayapti...';
+
+  // 3. Countdown 3 2 1 then reveal
+  let n=3;
+  cn.textContent=n;
+
+  const tick=setInterval(()=>{
+    n--;
+    if(n<=0){
+      clearInterval(tick);
+      cn.textContent='GO!';
+      ch.textContent='';
+      reveal();
+    } else {
+      cn.textContent=n;
+    }
+  },800);
+
+  function reveal(){
+    const bot=KEYS[Math.floor(Math.random()*3)];
+
+    // Stop spinner, slam final emoji
+    stopBotSpin(ITEMS[bot].emoji);
+
+    // Animate both
+    pE.classList.add('pop');
+    document.getElementById('bEmoji').classList.add('pop');
+
+    pN.textContent=ITEMS[choice].name;
+    bN.textContent=ITEMS[bot].name;
+    cn.textContent='';ch.textContent='';
+
+    let result;
+    if(choice===bot)result='draw';
+    else if(ITEMS[choice].beats===bot)result='win';
+    else result='lose';
+
+    setTimeout(()=>applyResult(result,btn),600);
+  }
+}
+
+function applyResult(result,btn){
+  const rc=document.getElementById('resultChip');
+  if(result==='win'){
+    youScore++;document.getElementById('youScore').textContent=youScore;bumpScore('youScore');
+    rc.className='result-chip win';rc.textContent='🏆 Siz yutdingiz!';
+    confetti();winRing();
+  }else if(result==='lose'){
+    botScore++;document.getElementById('botScore').textContent=botScore;bumpScore('botScore');
+    rc.className='result-chip lose';rc.textContent='😞 Siz yutqazdingiz';
+  }else{
+    rc.className='result-chip draw';rc.textContent='🤝 Durrang!';
+  }
+  setTimeout(()=>{
+    lockAll(false);btn.classList.remove('chosen');
+    document.getElementById('countNum').textContent='?';
+    document.getElementById('countHint').textContent='Tanlang';
+    busy=false;
+  },1500);
+}
+
+function resetGame(){
+  if(botSpinInterval){clearInterval(botSpinInterval);botSpinInterval=null;}
+  youScore=0;botScore=0;
+  document.getElementById('youScore').textContent='0';
+  document.getElementById('botScore').textContent='0';
+  document.getElementById('pEmoji').textContent='🧑';
+  document.getElementById('pEmoji').className='fighter-bubble you-bubble';
+  document.getElementById('bEmoji').textContent='🤖';
+  document.getElementById('bEmoji').className='fighter-bubble bot-bubble';
+  document.getElementById('pName').textContent='';
+  document.getElementById('bName').textContent='';
+  document.getElementById('countNum').textContent='?';
+  document.getElementById('countHint').textContent='Tanlang';
+  document.getElementById('resultChip').className='result-chip';
+  document.getElementById('resultChip').textContent='Qaysi birini tanlaysiz? 👇';
+  lockAll(false);
+  document.querySelectorAll('.cbtn').forEach(b=>b.classList.remove('chosen'));
+  busy=false;
+}
+</script>
+</body>
+</html>
